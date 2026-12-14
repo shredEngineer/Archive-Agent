@@ -78,7 +78,7 @@ class ProfileManager(StorageManager):
                         f"{self.PROFILE_ENV_VAR}='{override_name}' names no existing profile "
                         f"(found: {', '.join(sorted(available_profiles)) or 'none'})"
                     )
-                logger.info(f"Using profile '{override_name}' from {self.PROFILE_ENV_VAR} (profile.json unchanged)")
+                self.cli.logger.info(f"Using profile '{override_name}' from {self.PROFILE_ENV_VAR} (profile.json unchanged)")
                 self.override_name = override_name
 
     def upgrade(self) -> bool:

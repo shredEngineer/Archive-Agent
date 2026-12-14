@@ -567,6 +567,7 @@ with parallelism only at the vision request level.
 - Each profile has independent Qdrant collection
 - Contains: config.json, watchlist.json, ai_cache/
 - Use `archive-agent switch` to change profiles
+- `ARCHIVE_AGENT_PROFILE=<name>` selects an existing profile for one process without writing `profile.json` (parallel updates, MCP and GUI on different profiles)
 
 ### Key Configuration Files
 - `config.json` - AI models, chunking parameters, retrieval settings
