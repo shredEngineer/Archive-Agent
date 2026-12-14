@@ -2,6 +2,7 @@
 #  This file is part of Archive Agent. See LICENSE for details.
 
 import logging
+import os
 from pathlib import Path
 from copy import deepcopy
 from typing import Optional
@@ -22,6 +23,10 @@ class ProfileManager(StorageManager):
 
     PROFILE_NAME = 'profile_name'
 
+    # Selects the profile for this one process only, without writing profile.json,
+    # so that several processes can run on different profiles at the same time.
+    PROFILE_ENV_VAR = 'ARCHIVE_AGENT_PROFILE'
+
     DEFAULT_CONFIG = {
         PROFILE_VERSION: 1,
         PROFILE_NAME: "default",
@@ -35,6 +40,7 @@ class ProfileManager(StorageManager):
         :param profile_name: Optional profile name to create or switch to (or "" to request prompt).
         """
         self.cli = cli
+        self.override_name: Optional[str] = None
 
         StorageManager.__init__(
             self,
@@ -64,6 +70,17 @@ class ProfileManager(StorageManager):
             self.data[self.PROFILE_NAME] = profile_name
             self.save()
 
+        else:
+            override_name = os.environ.get(self.PROFILE_ENV_VAR, "").strip()
+            if override_name:
+                if override_name not in available_profiles:
+                    raise ValueError(
+                        f"{self.PROFILE_ENV_VAR}='{override_name}' names no existing profile "
+                        f"(found: {', '.join(sorted(available_profiles)) or 'none'})"
+                    )
+                logger.info(f"Using profile '{override_name}' from {self.PROFILE_ENV_VAR} (profile.json unchanged)")
+                self.override_name = override_name
+
     def upgrade(self) -> bool:
         """
         Upgrade data.
@@ -83,4 +100,6 @@ class ProfileManager(StorageManager):
         Get profile name.
         :return: Profile name:
         """
+        if self.override_name is not None:
+            return self.override_name
         return self.data[self.PROFILE_NAME]

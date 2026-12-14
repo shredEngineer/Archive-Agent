@@ -547,6 +547,14 @@ archive-agent switch "My Other Profile"
 
 💡 **Good to know:** Profiles are useful to manage *independent* Qdrant collections (see [Qdrant database](#qdrant-database)) and [Archive Agent settings](#archive-agent-settings).
 
+To use an existing profile for a single command only, without switching, set `ARCHIVE_AGENT_PROFILE`:
+
+```bash
+ARCHIVE_AGENT_PROFILE="My Other Profile" archive-agent update
+```
+
+This leaves the current profile untouched, so several commands (e.g. updates, the MCP server and the GUI) can run on different profiles at the same time. An unknown profile name is an error; it is never created.
+
 ### Open current profile config in nano
 
 To open the current profile's config (JSON) in the `nano` editor, run this:
