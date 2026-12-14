@@ -386,7 +386,12 @@ def gui(
 
     # Build command: put `--` before args so Streamlit forwards them to the script
     # Bind IPv4 only (Streamlit's default also listens on [::]).
-    cmd: List[str] = [sys.executable, "-m", "streamlit", "run", str(gui_path), "--server.address", "0.0.0.0"]
+    # Headless: never open a browser window on start (Streamlit's default opens one when a display exists).
+    cmd: List[str] = [
+        sys.executable, "-m", "streamlit", "run", str(gui_path),
+        "--server.address", "0.0.0.0",
+        "--server.headless", "true",
+    ]
     if script_args:
         cmd.append("--")
         cmd.extend(script_args)
