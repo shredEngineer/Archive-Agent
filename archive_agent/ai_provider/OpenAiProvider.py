@@ -4,6 +4,7 @@
 import typer
 import os
 import json
+import re
 import traceback
 from logging import Logger
 from typing import Any, cast
@@ -37,6 +38,50 @@ GPT_5_VERBOSITY_VISION = "low"
 
 GPT_5_REASONING_RERANK = {"effort": "minimal"}
 GPT_5_VERBOSITY_RERANK = "low"
+
+
+# Per-operation (reasoning, verbosity) defaults for reasoning models.
+_REASONING_DEFAULTS = {
+    "chunk": (GPT_5_REASONING_CHUNK, GPT_5_VERBOSITY_CHUNK),
+    "query": (GPT_5_REASONING_QUERY, GPT_5_VERBOSITY_QUERY),
+    "vision": (GPT_5_REASONING_VISION, GPT_5_VERBOSITY_VISION),
+    "rerank": (GPT_5_REASONING_RERANK, GPT_5_VERBOSITY_RERANK),
+}
+
+# The original GPT-5 family (gpt-5, gpt-5-mini, gpt-5-nano, with or without date suffix) is the only one
+# that accepts reasoning effort "minimal". Later models (GPT-6) reject it; OpenAI's migration guide maps it to "low".
+_GPT_5_ORIGINAL_FAMILY = re.compile(r"^gpt-5(-mini|-nano)?(-\d{4}-\d{2}-\d{2})?$")
+
+
+def _is_reasoning_model(model: str) -> bool:
+    return model.startswith(("gpt-5", "gpt-6"))
+
+
+def _reasoning_model_kwargs(model: str, op: str, kwargs: dict[str, Any]) -> dict[str, Any]:
+    """
+    Return the request kwargs for `model`: for reasoning models, drop the sampling params they reject
+    and apply the per-operation reasoning/verbosity defaults; other models pass through unchanged.
+    """
+    if not _is_reasoning_model(model):
+        return kwargs
+
+    kwargs = dict(kwargs)
+    kwargs.pop("temperature", None)
+    kwargs.pop("top_p", None)
+    kwargs.pop("logprobs", None)
+
+    defaults = _REASONING_DEFAULTS.get(op)
+    if defaults is not None:
+        reasoning, verbosity = defaults
+        reasoning = dict(reasoning)
+        if reasoning.get("effort") == "minimal" and not _GPT_5_ORIGINAL_FAMILY.match(model):
+            reasoning["effort"] = "low"
+        kwargs.setdefault("reasoning", reasoning)
+        if "text" in kwargs and isinstance(kwargs["text"], dict):
+            kwargs["text"] = dict(kwargs["text"])
+            kwargs["text"].setdefault("verbosity", verbosity)
+
+    return kwargs
 
 
 def _extract_text_from_response(response: Any) -> str:
@@ -97,33 +142,9 @@ class OpenAiProvider(AiProvider):
     def _responses_create(self, model: str, op: str, **kwargs: Any) -> Any:
         """
         Wrapper around client.responses.create that omits unsupported params
-        for GPT-5 and applies hardcoded defaults for reasoning/verbosity.
+        for reasoning models (GPT-5, GPT-6) and applies hardcoded defaults for reasoning/verbosity.
         """
-        if model.startswith("gpt-5"):
-            # Drop unsupported fields
-            kwargs.pop("temperature", None)
-            kwargs.pop("top_p", None)
-            kwargs.pop("logprobs", None)
-
-            # Apply per-operation defaults
-            if op == "chunk":
-                kwargs.setdefault("reasoning", GPT_5_REASONING_CHUNK)
-                if "text" in kwargs and isinstance(kwargs["text"], dict):
-                    kwargs["text"].setdefault("verbosity", GPT_5_VERBOSITY_CHUNK)
-            elif op == "query":
-                kwargs.setdefault("reasoning", GPT_5_REASONING_QUERY)
-                if "text" in kwargs and isinstance(kwargs["text"], dict):
-                    kwargs["text"].setdefault("verbosity", GPT_5_VERBOSITY_QUERY)
-            elif op == "vision":
-                kwargs.setdefault("reasoning", GPT_5_REASONING_VISION)
-                if "text" in kwargs and isinstance(kwargs["text"], dict):
-                    kwargs["text"].setdefault("verbosity", GPT_5_VERBOSITY_VISION)
-            elif op == "rerank":
-                kwargs.setdefault("reasoning", GPT_5_REASONING_RERANK)
-                if "text" in kwargs and isinstance(kwargs["text"], dict):
-                    kwargs["text"].setdefault("verbosity", GPT_5_VERBOSITY_RERANK)
-
-        return self.client.responses.create(model=model, **kwargs)
+        return self.client.responses.create(model=model, **_reasoning_model_kwargs(model, op, kwargs))
 
     def _perform_chunk_callback(self, prompt: str) -> AiResult:
         # noinspection PyTypeChecker
