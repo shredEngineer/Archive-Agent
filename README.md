@@ -272,8 +272,8 @@ With the default [Archive Agent Settings](#archive-agent-settings), these OpenRo
 |--------|---------------------------------|----------------------------|
 | Chunk  | `google/gemini-2.5-flash-lite`  | $0.10 / $0.40 per M tokens |
 | Rerank | `google/gemini-2.5-flash-lite`  | $0.10 / $0.40 per M tokens |
-| Query  | `google/gemini-2.5-flash`       | $0.30 / $2.50 per M tokens |
-| Vision | `google/gemini-2.5-flash`       | $0.30 / $2.50 per M tokens |
+| Query  | `google/gemini-3.8-flash`       | $0.825 / $4.125 per M tokens |
+| Vision | `google/gemini-3.8-flash`       | $0.825 / $4.125 per M tokens |
 | Embed  | `openai/text-embedding-3-large` | $0.13 per M tokens         |
 
 💡 **Good to know:** You can customize the models in the [Archive Agent settings](#archive-agent-settings). OpenRouter supports [structured outputs](https://openrouter.ai/docs/guides/features/structured-outputs), [embeddings](https://openrouter.ai/docs/api/reference/embeddings), and [vision](https://openrouter.ai/docs/guides/overview/multimodal/overview) across many models. Browse all available models at [openrouter.ai/models](https://openrouter.ai/models).
